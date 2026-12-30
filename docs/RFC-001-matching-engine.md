@@ -8,8 +8,8 @@
 
 ```
 candidate profile -> skill normalizer
-  -> Stage 1: inverted index + vector search -> top-100 jobs
-  -> Stage 2: explainable re-ranker          -> top-10 jobs as JSON
+-> Stage 1: inverted index + vector search -> top-100 jobs
+-> Stage 2: explainable re-ranker -> top-10 jobs as JSON
 ```
 
 Scoring all 250 million candidate-job pairs on each change is wasteful, so recall and ranking are separated.
@@ -22,12 +22,10 @@ Scoring all 250 million candidate-job pairs on each change is wasteful, so recal
 
 **Stage 2, explainable re-ranking (budget < 125 ms)**
 
-| Component | Points | Definition |
-|---|---|---|
-| Required skills | 60 | matched required / total required |
-| Preferred skills | 15 | matched preferred / total preferred |
-| Semantic similarity | 15 | cosine similarity, clipped to 0-1 |
-| Experience fit | 10 | min(1, candidate years / target years); targets Junior 0, Mid 3, Senior 5 (target 0 gives 1) |
+- **Required skills** (60 points): matched required / total required
+- **Preferred skills** (15 points): matched preferred / total preferred
+- **Semantic similarity** (15 points): cosine similarity, clipped to 0-1
+- **Experience fit** (10 points): min(1, candidate years / target years); targets Junior 0, Mid 3, Senior 5 (target 0 gives 1)
 
 The score (0-100) is the sum of the four parts. Jobs without preferred skills have the 15 points moved to required skills. These weights are the v1 baseline. A later learned ranker must beat it on validation data, with non-negative weights and probability calibration (Platt scaling) fitted on the validation month.
 
@@ -35,19 +33,17 @@ The score (0-100) is the sum of the four parts. Jobs without preferred skills ha
 
 Normalization: lowercase, trim, collapse spaces, then exact alias lookup. Unknown skills are kept as typed and logged for review; no fuzzy guessing (so `java` never becomes `javascript`).
 
-| Raw input | Canonical |
-|---|---|
-| `Vue3`, `Vue.js` | `vue` |
-| `sklearn`, `scikit learn`, `Scikit-learn` | `scikit-learn` |
-| `Postgres`, `PostgreSQL`, `postgre sql` | `postgresql` |
-| `NodeJS`, `node js`, `Node.js` | `node.js` |
-| `JS`, `Javascript` | `javascript` |
-| `TS` | `typescript` |
-| `ReactJS`, `React.js` | `react` |
-| `k8s` | `kubernetes` |
-| `ML` | `machine-learning` |
-| `RESTful API`, `REST APIs` | `rest-api` |
-| `PowerBI`, `Power BI` | `power-bi` |
+- `Vue3`, `Vue.js` → `vue`
+- `sklearn`, `scikit learn`, `Scikit-learn` → `scikit-learn`
+- `Postgres`, `PostgreSQL`, `postgre sql` → `postgresql`
+- `NodeJS`, `node js`, `Node.js` → `node.js`
+- `JS`, `Javascript` → `javascript`
+- `TS` → `typescript`
+- `ReactJS`, `React.js` → `react`
+- `k8s` → `kubernetes`
+- `ML` → `machine-learning`
+- `RESTful API`, `REST APIs` → `rest-api`
+- `PowerBI`, `Power BI` → `power-bi`
 
 **Mandatory vs. nice-to-have:** taken from the job's `required_skills` and `preferred_skills`. Required skills carry four times the points of preferred ones. A skill listed in both counts only as required. Missing preferred skills are shown as suggestions, never as disqualifiers.
 
@@ -57,28 +53,28 @@ Normalization: lowercase, trim, collapse spaces, then exact alias lookup. Unknow
 
 ```json
 {
-  "candidate_id": "C0001",
-  "status": "ok",
-  "model_version": "hybrid-1.0.0",
-  "degraded": false,
-  "matches": [
-    {
-      "job_id": "J017",
-      "title": "Junior Backend Developer",
-      "score": 68.3,
-      "matched_required": ["python", "fastapi"],
-      "missing_required": ["postgresql"],
-      "matched_preferred": ["docker"],
-      "missing_preferred": ["redis"],
-      "score_breakdown": {
-        "required_skills": 40.0,
-        "preferred_skills": 7.5,
-        "semantic_similarity": 10.8,
-        "experience_fit": 10.0
-      },
-      "upskilling_tip": "Learn PostgreSQL: it is the only required skill you are missing for this role."
-    }
-  ]
+"candidate_id": "C0001",
+"status": "ok",
+"model_version": "hybrid-1.0.0",
+"degraded": false,
+"matches": [
+{
+"job_id": "J017",
+"title": "Junior Backend Developer",
+"score": 68.3,
+"matched_required": ["python", "fastapi"],
+"missing_required": ["postgresql"],
+"matched_preferred": ["docker"],
+"missing_preferred": ["redis"],
+"score_breakdown": {
+"required_skills": 40.0,
+"preferred_skills": 7.5,
+"semantic_similarity": 10.8,
+"experience_fit": 10.0
+},
+"upskilling_tip": "Learn PostgreSQL: it is the only required skill you are missing for this role."
+}
+]
 }
 ```
 
