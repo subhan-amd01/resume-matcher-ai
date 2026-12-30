@@ -151,7 +151,8 @@
   "postgresql": [
     "postgresql",
     "postgres",
-    "psql"
+    "psql",
+    "postgre sql"
   ],
   "mysql": [
     "mysql"
