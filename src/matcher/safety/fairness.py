@@ -1,55 +1,46 @@
+from collections import defaultdict
+
 def evaluate_fairness(records, threshold):
 
-    # Store total and shortlisted candidates per group
-    group_stats = {}
+    group_totals = defaultdict(int)
+    group_selected = defaultdict(int)
 
-    for record in records or []:
+    # Aggregate candidate data by group
+    for item in records or []:
 
-        group = record["group"]
-        score = record["score"]
+        category = item["group"]
+        candidate_score = item["score"]
 
-        if group not in group_stats:
-            group_stats[group] = {
-                "total": 0,
-                "selected": 0
-            }
+        group_totals[category] += 1
 
-        group_stats[group]["total"] += 1
+        if candidate_score >= threshold:
+            group_selected[category] += 1
 
-        if score >= threshold:
-            group_stats[group]["selected"] += 1
+    # Generate selection rates
+    selection_rates = {
+        category: round(
+            group_selected[category] / total, 3
+        )
+        for category, total in group_totals.items()
+    }
 
-    # Calculate selection rate for each group
-    selection_rates = {}
+    # Determine minimum and maximum rates
+    rates = list(selection_rates.values())
 
-    for group, stats in group_stats.items():
+    highest = max(rates) if rates else 0.0
+    lowest = min(rates) if rates else 0.0
 
-        total = stats["total"]
-        selected = stats["selected"]
+    # Calculate impact ratio
+    impact_ratio = (
+        round(lowest / highest, 3)
+        if highest != 0 else 1.0
+    )
 
-        rate = round(selected / total, 3)
-
-        selection_rates[group] = rate
-
-    # Calculate highest and lowest selection rates
-    if selection_rates:
-        max_rate = max(selection_rates.values())
-        min_rate = min(selection_rates.values())
-    else:
-        max_rate = 0
-        min_rate = 0
-
-    # Calculate adverse impact ratio
-    if max_rate > 0:
-        impact_ratio = round(min_rate / max_rate, 3)
-    else:
-        impact_ratio = 1.0
-
-    # Check Four-Fifths Rule
-    passes_four_fifths = impact_ratio >= 0.8
+    # Evaluate fairness threshold
+    fairness_status = impact_ratio >= 0.80
 
     return {
         "selection_rates": selection_rates,
         "impact_ratio": impact_ratio,
-        "passes_four_fifths": passes_four_fifths
+        "passes_four_fifths": fairness_status
     }
